@@ -163,4 +163,5 @@ export const SUPPORTERS = [
   { src: "/assets/images/Adobe-Express.png", alt: "Adobe Express", width: 120, height: 50 },
   { src: "/assets/images/Anthropic.svg", alt: "Anthropic", width: 160, height: 18 },
   { src: "/assets/images/OpenAI.svg", alt: "OpenAI", width: 140, height: 38 },
+  { src: "/assets/images/ElevenLabs.svg", alt: "ElevenLabs", width: 160, height: 21 },
 ];
