@@ -40,6 +40,9 @@ export const metadata: Metadata = {
   ],
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "",
+    other: {
+      "facebook-domain-verification": "s9q8v6kjom25mllrl1n3tuhb30bw3m",
+    },
   },
   openGraph: {
     type: "website",
