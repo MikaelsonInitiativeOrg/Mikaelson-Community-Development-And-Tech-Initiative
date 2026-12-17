@@ -56,7 +56,7 @@ type PaystackEvent = {
     status?: string;
     amount?: number | string;
     customer?: { email?: string };
-    metadata?: { giving_as?: string; organization?: string; contact_name?: string } | string | null;
+    metadata?: { project?: string; giving_as?: string; organization?: string; contact_name?: string } | string | null;
   };
 };
 
@@ -111,7 +111,9 @@ export async function POST(req: Request) {
   // are recognised by the organisation details the sponsor popup sends.
   const meta = typeof event.data?.metadata === "object" && event.data.metadata ? event.data.metadata : {};
   const isInitiativeSponsorship =
-    INITIATIVE_SPONSOR_REFERENCE.test(reference) || (meta.giving_as === "organization" && !!meta.organization);
+    INITIATIVE_SPONSOR_REFERENCE.test(reference) ||
+    meta.project === "initiative-sponsorship" ||
+    (meta.giving_as === "organization" && !!meta.organization);
 
   if (event.event === "charge.success" && event.data?.status === "success" && isInitiativeSponsorship) {
     const result = await processSponsorshipEmail({
@@ -121,8 +123,13 @@ export async function POST(req: Request) {
       organization: meta.organization,
       contactName: meta.contact_name,
     });
+    // Failed, or the thank-you page is sending them right now: answer with
+    // an error so Paystack retries later. Nothing is ever sent twice.
     if (!result.ok) {
-      return NextResponse.json({ error: "Could not send the sponsorship emails" }, { status: 500 });
+      return NextResponse.json(
+        { error: result.busy ? "Sponsorship emails are being sent" : "Could not send the sponsorship emails" },
+        { status: result.busy ? 503 : 500 },
+      );
     }
     return NextResponse.json({ received: true, project: "Initiative sponsorship" });
   }

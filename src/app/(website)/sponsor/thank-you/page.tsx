@@ -3,6 +3,8 @@ import Link from "next/link";
 import { CircleAlert, HeartHandshake } from "lucide-react";
 import { PARTNER_EMAIL } from "@/features/website/pages/sponsor/data";
 import { btn } from "@/features/website/pages/sponsor/styles";
+import { INITIATIVE_SPONSOR_REFERENCE } from "@/lib/paystack-reference";
+import { processSponsorshipEmail } from "@/lib/sponsorship-notification";
 
 /**
  * Where Paystack sends an organisation after checkout
@@ -17,8 +19,6 @@ export const metadata: Metadata = {
   title: "Thank you",
   robots: { index: false, follow: false },
 };
-
-import { processSponsorshipEmail } from "@/lib/sponsorship-notification";
 
 type Verified = { ok: true; amount: number; organization?: string; reference: string } | { ok: false };
 
@@ -38,7 +38,19 @@ async function verify(reference: string): Promise<Verified> {
     const contactName = data.data.metadata?.contact_name;
     const email = data.data.customer?.email;
 
-    // Send receipt to donor and alert to Mikaelson team (idempotent)
+    // The same Paystack account takes payments for other Mikaelson projects
+    // (conference tickets, School Club…), so only the Initiative's own
+    // sponsorships are thanked and emailed here.
+    const meta = data.data.metadata ?? {};
+    const isInitiative =
+      INITIATIVE_SPONSOR_REFERENCE.test(data.data.reference) ||
+      meta.project === "initiative-sponsorship" ||
+      (meta.giving_as === "organization" && !!organization);
+    if (!isInitiative) return { ok: false };
+
+    // Receipt to the donor and alert to the team. Sent once per payment even
+    // though the webhook sends them too; if this attempt fails or the webhook
+    // is mid-send, the webhook (which Paystack retries) delivers them.
     await processSponsorshipEmail({
       reference: data.data.reference,
       amount,

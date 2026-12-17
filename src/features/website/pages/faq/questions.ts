@@ -221,7 +221,7 @@ export const FAQS: FaqItem[] = [
     ],
     list: [
       "Volunteer: Lend your time and expertise in mentorship, software engineering, design, or operations.",
-      "Individual Giving: Support student scholarships or workshop expenses directly by bank transfer to our First Bank or GTBank accounts.",
+      "Individual Giving: Support student scholarships or workshop expenses directly by bank transfer to our First Bank or GTBank accounts, or by card online via Paystack.",
       "Corporate Sponsorship: Fund student cohorts or sponsor community workshops online via Paystack.",
       "Institutional Partnerships: Collaborate with your institution to expand club chapters and resource access.",
     ],

@@ -21,7 +21,6 @@ import {
   INTERNATIONAL_ACCOUNTS,
   LOCAL_ACCOUNTS,
   PARTNER_EMAIL,
-  PAYSTACK_URL,
 } from "./data";
 import styles from "./give-dialog.module.css";
 
@@ -120,7 +119,7 @@ export function GiveButton({
             </DialogTitle>
             <DialogDescription className="mt-2 text-[15px] leading-relaxed text-[#555] dark:text-white/65">
               {shown === "individual"
-                ? "Thank you for standing beside young people across Africa. Give by direct bank transfer locally in Nigeria or internationally via foreign currency wire."
+                ? "Thank you for standing beside young people across Africa. Give by bank transfer in Nigeria, by international wire, or by card online with Paystack."
                 : "Thank you for partnering with us to empower young African leaders. Give by bank transfer or pay securely online."}
             </DialogDescription>
 
@@ -172,8 +171,26 @@ function BankTransfer({ who = "individual" }: { who?: "individual" | "company" }
   const [selectedAccIndex, setSelectedAccIndex] = useState(0);
   const [amount, setAmount] = useState("");
   const [reference, setReference] = useState("");
+  const [payOnline, setPayOnline] = useState(false);
 
   const currentAccount = BANK_ACCOUNTS[selectedAccIndex] || BANK_ACCOUNTS[0];
+
+  if (payOnline) {
+    return (
+      <div>
+        <OnlinePayment who="individual" />
+        <p className="mt-4 border-t border-black/10 pt-4 text-center text-[13px] text-[#555] dark:border-white/10 dark:text-white/60">
+          <button
+            type="button"
+            onClick={() => setPayOnline(false)}
+            className="font-semibold text-[#003E45] underline underline-offset-2 dark:text-[#5CE1E6]"
+          >
+            Pay by bank transfer instead
+          </button>
+        </p>
+      </div>
+    );
+  }
 
   const submitNotice = async (e: FormEvent) => {
     e.preventDefault();
@@ -501,14 +518,13 @@ function BankTransfer({ who = "individual" }: { who?: "individual" | "company" }
           {who === "individual" ? (
             <p className="mt-4 border-t border-black/10 pt-4 text-center text-[13px] text-[#555] dark:border-white/10 dark:text-white/60">
               Prefer to pay with card online?{" "}
-              <a
-                href={PAYSTACK_URL}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={() => setPayOnline(true)}
                 className="font-semibold text-[#003E45] underline underline-offset-2 dark:text-[#5CE1E6]"
               >
-                Use our Paystack checkout page
-              </a>
+                Pay with Paystack
+              </button>
               .
             </p>
           ) : (
@@ -561,24 +577,29 @@ function OrganisationGiving() {
         </button>
       </div>
 
-      {method === "transfer" ? <BankTransfer who="company" /> : <OrganisationPayment />}
+      {method === "transfer" ? <BankTransfer who="company" /> : <OnlinePayment who="company" />}
     </div>
   );
 }
 
 /* ---------------------------------------------------- Organisations */
 
-const SUGGESTED = [50_000, 100_000, 250_000, 500_000];
+const SUGGESTED = {
+  company: [50_000, 100_000, 250_000, 500_000],
+  individual: [5_000, 10_000, 25_000, 50_000],
+};
 
 const inputClass =
   "h-12 w-full rounded-xl border border-black/15 bg-white px-4 text-base text-[#111] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[#777] focus:border-[#0097A7] focus:ring-2 focus:ring-[#0097A7]/25 dark:border-white/15 dark:bg-white/5 dark:text-white dark:placeholder:text-white/45";
 
-function OrganisationPayment() {
+/** Paystack checkout started by the site (like Eyeline's): the server
+ * creates the payment and Paystack's own checkout page takes the card.
+ * Individuals skip the organisation field. */
+function OnlinePayment({ who }: { who: "company" | "individual" }) {
   const id = useId();
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fallback, setFallback] = useState(false);
 
   const naira = Number(amount.replace(/[^\d]/g, ""));
 
@@ -596,7 +617,7 @@ function OrganisationPayment() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          organization: String(form.get("organization") ?? ""),
+          organization: who === "company" ? String(form.get("organization") ?? "") : undefined,
           name: String(form.get("name") ?? ""),
           email: String(form.get("email") ?? ""),
           amount: naira,
@@ -607,8 +628,11 @@ function OrganisationPayment() {
         window.location.href = data.url;
         return;
       }
-      if (res.status === 503) setFallback(true);
-      setError(data.error ?? "Something went wrong. Please try again.");
+      setError(
+        res.status === 503
+          ? "Card payment isn't available right now. Please pay by bank transfer instead."
+          : (data.error ?? "Something went wrong. Please try again."),
+      );
     } catch {
       setError("We couldn't reach the payment service. Check your connection and try again.");
     }
@@ -617,12 +641,14 @@ function OrganisationPayment() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-org`} className="text-[14px] font-semibold text-[#111] dark:text-white">
-          Organisation name
-        </label>
-        <input id={`${id}-org`} name="organization" required minLength={2} autoComplete="organization" className={inputClass} />
-      </div>
+      {who === "company" && (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`${id}-org`} className="text-[14px] font-semibold text-[#111] dark:text-white">
+            Organisation name
+          </label>
+          <input id={`${id}-org`} name="organization" required minLength={2} autoComplete="organization" className={inputClass} />
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-name`} className="text-[14px] font-semibold text-[#111] dark:text-white">
@@ -641,7 +667,7 @@ function OrganisationPayment() {
       <fieldset className="flex flex-col gap-2">
         <legend className="text-[14px] font-semibold text-[#111] dark:text-white">Amount (₦)</legend>
         <div className="flex flex-wrap gap-2">
-          {SUGGESTED.map((n) => {
+          {SUGGESTED[who].map((n) => {
             const on = naira === n;
             return (
               <button
@@ -679,15 +705,6 @@ function OrganisationPayment() {
           className="rounded-xl border border-[#B42318]/30 bg-[#FEF3F2] px-4 py-3 text-[14px] leading-relaxed text-[#912018] dark:border-[#FDA29B]/30 dark:bg-[#FDA29B]/10 dark:text-[#FECDCA]"
         >
           {error}
-          {fallback && (
-            <>
-              {" "}
-              <a href={PAYSTACK_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
-                Use our Paystack payment page instead
-              </a>
-              .
-            </>
-          )}
         </div>
       )}
 

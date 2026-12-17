@@ -3,7 +3,7 @@ import { z } from "zod";
 import { newSponsorReference } from "@/lib/paystack-reference";
 
 /**
- * Starts a Paystack payment for an organisation's gift.
+ * Starts a Paystack payment for a gift from an organisation or an individual.
  *
  * The browser sends the organisation's details and the amount; this route
  * (on the server, where PAYSTACK_SECRET_KEY lives) asks Paystack to
@@ -16,7 +16,8 @@ import { newSponsorReference } from "@/lib/paystack-reference";
  */
 
 const schema = z.object({
-  organization: z.string().trim().min(2).max(160),
+  // Left out when an individual gives.
+  organization: z.string().trim().min(2).max(160).optional(),
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(200),
   // Naira, whole numbers. Paystack wants kobo (x100).
@@ -49,12 +50,14 @@ export async function POST(req: Request) {
       callback_url: `${origin}/sponsor/thank-you`,
       metadata: {
         project: "initiative-sponsorship",
-        giving_as: "organization",
+        giving_as: input.organization ? "organization" : "individual",
         organization: input.organization,
         contact_name: input.name,
         custom_fields: [
-          { display_name: "Organisation", variable_name: "organization", value: input.organization },
-          { display_name: "Contact name", variable_name: "contact_name", value: input.name },
+          ...(input.organization
+            ? [{ display_name: "Organisation", variable_name: "organization", value: input.organization }]
+            : []),
+          { display_name: input.organization ? "Contact name" : "Name", variable_name: "contact_name", value: input.name },
         ],
       },
     }),

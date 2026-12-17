@@ -46,10 +46,6 @@ export const GIVE_OPTIONS: GiveOption[] = [
   },
 ];
 
-/** The Initiative's Paystack payment page: the fallback if the site's own
- * checkout is unavailable (e.g. PAYSTACK_SECRET_KEY isn't set). */
-export const PAYSTACK_URL = "https://paystack.com/pay/mikaelson-initiative";
-
 export type BankAccount = {
   bank: string;
   currency: "NGN" | "USD" | "GBP" | "EUR";
