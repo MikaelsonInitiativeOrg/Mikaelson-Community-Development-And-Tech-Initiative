@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { newSponsorReference } from "@/lib/paystack-reference";
 
 /**
  * Starts a Paystack payment for an organisation's gift.
@@ -42,9 +43,12 @@ export async function POST(req: Request) {
     body: JSON.stringify({
       email: input.email,
       amount: input.amount * 100,
+      // Prefixed so the shared webhook knows this payment is the Initiative's.
+      reference: newSponsorReference(),
       currency: "NGN",
       callback_url: `${origin}/sponsor/thank-you`,
       metadata: {
+        project: "initiative-sponsorship",
         giving_as: "organization",
         organization: input.organization,
         contact_name: input.name,
